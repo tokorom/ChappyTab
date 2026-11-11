@@ -137,6 +137,12 @@ private struct BrowserToolbar: View {
             } label: { Image(systemName: tab.isLoading ? "xmark" : "arrow.clockwise") }
                 .help(tab.isLoading ? "読み込みを停止" : "再読み込み")
             Button { tab.goHome() } label: { Image(systemName: "house") }.help("ChatGPTを開く")
+            Button {
+                guard let url = URL(string: tab.address) else { return }
+                NSWorkspace.shared.open(url)
+            } label: { Image(systemName: "safari") }
+                .help("デフォルトブラウザでひらく")
+                .accessibilityLabel("デフォルトブラウザでひらく")
             BrowserAddressField(address: tab.address)
                 .frame(maxWidth: .infinity)
                 .frame(height: 30)
