@@ -1,1 +1,3 @@
-About画面を追加
+ChatGPTでなく別のURLを開く場合はアプリ内のタブでなく外部ブラウザで開いて
+
+https://github.com/tokorom/ChappyTab/issues/1
