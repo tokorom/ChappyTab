@@ -99,7 +99,6 @@ final class BrowserTab: NSObject, Identifiable, WKNavigationDelegate, WKUIDelega
         BrowserDownloads.shared.receive(download, window: webView.window)
     }
 
-
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         if navigationAction.shouldPerformDownload {
@@ -110,11 +109,27 @@ final class BrowserTab: NSObject, Identifiable, WKNavigationDelegate, WKUIDelega
             decisionHandler(.cancel)
             return
         }
-        if ["https", "http", "about", "blob", "data"].contains(scheme) {
+        switch scheme {
+        case "https", "http":
+            if navigationAction.targetFrame?.isMainFrame != false, !isChatGPTSite(url) {
+                decisionHandler(.cancel)
+                NSWorkspace.shared.open(url)
+            } else {
+                decisionHandler(.allow)
+            }
+        case "about", "blob", "data":
             decisionHandler(.allow)
-        } else {
+        default:
             decisionHandler(.cancel)
             if navigationAction.navigationType == .linkActivated { NSWorkspace.shared.open(url) }
+        }
+    }
+
+    private func isChatGPTSite(_ url: URL) -> Bool {
+        guard let host = url.host?.lowercased() else { return false }
+        // Keep OpenAI's sign-in pages in the same WebKit session as ChatGPT.
+        return ["chatgpt.com", "chat.openai.com", "auth.openai.com", "auth0.openai.com"].contains { domain in
+            host == domain || host.hasSuffix(".\(domain)")
         }
     }
 }
