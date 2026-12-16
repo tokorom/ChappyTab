@@ -28,6 +28,12 @@ build_number = $$(zsh -c "source $(increment_version_script) && get_build_number
 marketing_version = $$(zsh -c "source $(increment_version_script) && get_marketing_version $(xcconfig) $(marketing_version_key)")
 
 bump_version:
+	@set -e; \
+		draft="$$(mktemp "$${TMPDIR:-/tmp}/changelog.XXXXXX")"; \
+		trap 'rm -f "$$draft"' EXIT; \
+		if branchlink commit --show --last-branch > "$$draft" 2>/dev/null && [ -s "$$draft" ]; then \
+			cat "$$draft" > $(changelog); \
+		fi
 	${EDITOR} $(changelog)
 	git add $(changelog)
 	git commit -m "Update changelog" || true
@@ -41,6 +47,9 @@ deploy: bump_version
 	$(eval DMG_PATH := $(shell $(archive_script) $(app_name)))
 	zsh -c "source $(github_release_script) && github_release $(github_repo) $(marketing_version) $(github_token) $(changelog) $(DMG_PATH)"
 	git ls-remote --exit-code . origin/$(deploy_branch) && git push origin --delete $(deploy_branch) || true
+	@if command -v branchlink >/dev/null 2>&1; then \
+		branchlink meta version "$(marketing_version)" --last-branch; \
+	fi
 	git push origin HEAD:$(deploy_branch)
 	$(update_cask_script) $(cask_repo) $(cask_name) $(DMG_PATH)
 
